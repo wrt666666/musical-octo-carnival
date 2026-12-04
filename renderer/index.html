@@ -1,0 +1,81 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Electron Music</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">Electron Music</div>
+        <div class="actions">
+          <button id="btnSelectFolder">选择音乐文件夹</button>
+          <button id="btnRescan" class="ghost" title="重新扫描当前文件夹">重新扫描</button>
+        </div>
+      </header>
+
+      <main class="layout">
+        <aside class="sidebar">
+          <div class="section">
+            <input id="searchInput" class="search" placeholder="搜索：标题/歌手..." />
+          </div>
+
+          <div class="section">
+            <div class="section-title">本地音乐</div>
+            <div id="tracks" class="tracks" aria-label="Tracks"></div>
+          </div>
+
+          <div class="section muted">
+            <div class="section-title">YouTube Music</div>
+            <div class="coming-soon">后续接入（先做本地 MVP）</div>
+          </div>
+        </aside>
+
+        <section class="content">
+          <div class="hero">
+            <div class="hero-title" id="nowPlayingTitle">未播放</div>
+            <div class="hero-sub" id="nowPlayingSub">选择歌曲开始播放</div>
+          </div>
+
+          <div class="player-card">
+            <div class="player-row">
+              <button id="btnPrev">上一首</button>
+              <button id="btnPlayPause" class="primary">播放</button>
+              <button id="btnNext">下一首</button>
+            </div>
+
+            <div class="progress-row">
+              <div class="time" id="timeCurrent">0:00</div>
+              <input id="progress" type="range" min="0" max="1000" value="0" />
+              <div class="time" id="timeTotal">0:00</div>
+            </div>
+
+            <div class="vol-row">
+              <div class="vol-label">音量</div>
+              <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8" />
+              <div class="vol-value" id="volumeValue">80%</div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <div id="overlay" class="overlay hidden" aria-live="polite">
+        <div class="overlay-card">
+          <div class="overlay-title">正在扫描音乐...</div>
+          <div class="overlay-sub" id="overlaySub">0 / 0</div>
+          <div class="overlay-bar">
+            <div id="overlayBarFill" class="overlay-bar-fill" style="width: 0%"></div>
+          </div>
+          <div class="overlay-path" id="overlayPath"></div>
+        </div>
+      </div>
+
+      <audio id="audio" preload="metadata"></audio>
+    </div>
+
+    <script src="./renderer.js"></script>
+  </body>
+</html>
+
