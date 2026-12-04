@@ -84,7 +84,16 @@ async function scanLibrary(folderPath, onProgress) {
     try {
       metadata = await mm.parseFile(filePath, { duration: true });
     } catch (e) {
-      onProgress?.({ done: scanned, total, currentPath: filePath, ok: false });
+      const title = normalizeText(path.basename(filePath, path.extname(filePath)));
+      tracks.push({
+        id: filePath,
+        title: title || '未知歌曲',
+        artist: '',
+        album: '',
+        duration: 0,
+        path: filePath
+      });
+      onProgress?.({ done: scanned, total, currentPath: filePath, ok: true });
       continue;
     }
 
