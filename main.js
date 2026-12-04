@@ -2,7 +2,8 @@ const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
-const Store = require('electron-store');
+const StoreModule = require('electron-store');
+const Store = StoreModule?.default ?? StoreModule;
 const mm = require('music-metadata');
 
 const store = new Store({
