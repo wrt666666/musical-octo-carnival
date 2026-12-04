@@ -27,6 +27,21 @@
             <div id="tracks" class="tracks" aria-label="Tracks"></div>
           </div>
 
+          <div class="section">
+            <div class="section-title">歌单</div>
+            <div id="playlistList" class="tracks" aria-label="Playlists"></div>
+
+            <div class="playlist-create">
+              <input
+                id="newPlaylistName"
+                class="search"
+                placeholder="新建歌单名称"
+                maxlength="40"
+              />
+              <button id="btnCreatePlaylist">新建</button>
+            </div>
+          </div>
+
           <div class="section muted">
             <div class="section-title">YouTube Music</div>
             <div class="coming-soon">后续接入（先做本地 MVP）</div>
@@ -40,10 +55,25 @@
           </div>
 
           <div class="player-card">
+            <div class="cover-lyrics">
+              <div class="cover-wrap">
+                <img id="cover" class="cover" alt="cover" />
+              </div>
+              <div class="lyrics-wrap">
+                <div class="lyrics-header">歌词</div>
+                <div id="lyrics" class="lyrics" aria-label="Lyrics"></div>
+              </div>
+            </div>
+
             <div class="player-row">
               <button id="btnPrev">上一首</button>
               <button id="btnPlayPause" class="primary">播放</button>
               <button id="btnNext">下一首</button>
+            </div>
+
+            <div class="playlist-actions">
+              <button id="btnAddToPlaylist">加入歌单</button>
+              <button id="btnRemoveFromPlaylist">移出歌单</button>
             </div>
 
             <div class="progress-row">

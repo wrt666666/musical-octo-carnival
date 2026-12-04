@@ -111,6 +111,18 @@ button.primary {
   gap: 10px;
 }
 
+.playlist-create {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.playlist-create input {
+  margin: 0;
+}
+
 .track {
   padding: 10px 12px;
   border-radius: 14px;
@@ -170,6 +182,57 @@ button.primary {
   max-width: 720px;
 }
 
+.cover-lyrics {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.cover-wrap {
+  padding-top: 4px;
+}
+
+.cover {
+  width: 110px;
+  height: 110px;
+  border-radius: 16px;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lyrics-wrap {
+  min-width: 0;
+}
+
+.lyrics-header {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+
+.lyrics {
+  height: 140px;
+  overflow: auto;
+  border-radius: 14px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.lyric-line {
+  padding: 6px 0;
+  font-size: 13px;
+  color: rgba(232, 238, 252, 0.86);
+}
+
+.lyric-line.active {
+  color: var(--primary2);
+  font-weight: 800;
+}
+
 .player-row {
   display: flex;
   gap: 10px;
@@ -186,6 +249,16 @@ button.primary {
   align-items: center;
   gap: 10px;
   margin-top: 12px;
+}
+
+.playlist-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.playlist-actions button {
+  flex: 1;
 }
 
 .time {
