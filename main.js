@@ -328,6 +328,7 @@ async function youtubeFetchAllLikedVideos(oauth2Client, maxItems = 200) {
     for (const it of items) {
       const videoId = it.id;
       const snippet = it.snippet || {};
+      if (snippet.categoryId !== '10') continue;
       const duration = parseIsoDurationToSeconds(it.contentDetails?.duration);
       out.push({
         id: `yt:${videoId}`,
@@ -423,6 +424,7 @@ async function youtubeFetchVideosByIds(oauth2Client, videoIds) {
     for (const it of items) {
       const videoId = it.id;
       const snippet = it.snippet || {};
+      if (snippet.categoryId !== '10') continue;
       const duration = parseIsoDurationToSeconds(it.contentDetails?.duration);
       out.push({
         id: `yt:${videoId}`,
