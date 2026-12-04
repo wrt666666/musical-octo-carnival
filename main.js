@@ -443,7 +443,7 @@ async function youtubeFetchVideosByIds(oauth2Client, videoIds) {
 
 async function youtubeSyncLibraryAndPlaylists() {
   const youtubeState = store.get('youtube');
-  if (!youtubeState?.connected) throw new Error('YouTube 未连接');
+  if (!youtubeState?.oauth?.refreshToken) throw new Error('YouTube 未连接');
 
   const cfg = youtubeState?.oauth;
   const oauth2Client = new google.auth.OAuth2(cfg.clientId, cfg.clientSecret, '');
@@ -633,7 +633,8 @@ app.whenReady().then(() => {
   });
 
   ipcMain.handle('music:youtube-status', async () => {
-    return store.get('youtube');
+    const yt = store.get('youtube') || {};
+    return { ...yt, connected: !!yt?.oauth?.refreshToken };
   });
 
   ipcMain.handle('music:youtube-connect', async (_event, creds) => {
