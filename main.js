@@ -241,10 +241,11 @@ async function youtubeConnect({ clientId, clientSecret }) {
   });
 
   const appServer = express();
-  const server = await new Promise((resolve) => {
-    const s = appServer.listen(0, '127.0.0.1', () => resolve(s));
+  const port = 3000;
+  const server = await new Promise((resolve, reject) => {
+    const s = appServer.listen(port, '127.0.0.1', () => resolve(s));
+    s.on('error', (err) => reject(err));
   });
-  const port = server.address().port;
 
   const redirectUri = `http://127.0.0.1:${port}/oauth2callback`;
   const oauth2Client = new google.auth.OAuth2(clientId, clientSecret, redirectUri);
