@@ -44,7 +44,27 @@
 
           <div class="section muted">
             <div class="section-title">YouTube Music</div>
-            <div class="coming-soon">后续接入（先做本地 MVP）</div>
+            <div class="youtube-status" id="youtubeStatusText">未连接</div>
+            <div class="youtube-form">
+              <input
+                id="youtubeClientId"
+                class="search"
+                placeholder="YouTube Client ID"
+                autocomplete="off"
+              />
+              <input
+                id="youtubeClientSecret"
+                class="search"
+                placeholder="YouTube Client Secret"
+                type="password"
+                autocomplete="off"
+              />
+
+              <button id="btnYouTubeConnect" class="primary">连接</button>
+              <button id="btnYouTubeSync">同步歌单/收藏</button>
+
+              <div class="youtube-sync" id="youtubeLastSync">尚未同步</div>
+            </div>
           </div>
         </aside>
 
@@ -103,6 +123,8 @@
       </div>
 
       <audio id="audio" preload="metadata"></audio>
+
+      <div id="youtube-player" class="youtube-player" aria-hidden="true"></div>
     </div>
 
     <script src="./renderer.js"></script>

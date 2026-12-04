@@ -39,7 +39,14 @@ const els = {
   overlay: document.getElementById('overlay'),
   overlaySub: document.getElementById('overlaySub'),
   overlayBarFill: document.getElementById('overlayBarFill'),
-  overlayPath: document.getElementById('overlayPath')
+  overlayPath: document.getElementById('overlayPath'),
+
+  youtubeClientId: document.getElementById('youtubeClientId'),
+  youtubeClientSecret: document.getElementById('youtubeClientSecret'),
+  btnYouTubeConnect: document.getElementById('btnYouTubeConnect'),
+  btnYouTubeSync: document.getElementById('btnYouTubeSync'),
+  youtubeStatusText: document.getElementById('youtubeStatusText'),
+  youtubeLastSync: document.getElementById('youtubeLastSync')
 };
 
 const audio = document.getElementById('audio');
@@ -55,6 +62,176 @@ let currentMode = 'all';
 
 let currentLyrics = [];
 let currentLyricIndex = -1;
+
+let currentTrackSource = 'local';
+
+let youtubeInitPromise = null;
+const youtube = {
+  player: null,
+  progressTimer: null,
+  lastDuration: 0
+};
+
+function getCurrentTrack() {
+  if (!currentTrackId) return null;
+  return allTracks.find((t) => t.id === currentTrackId) || null;
+}
+
+function stopYouTubeProgress() {
+  if (youtube.progressTimer) {
+    clearInterval(youtube.progressTimer);
+    youtube.progressTimer = null;
+  }
+}
+
+function startYouTubeProgress() {
+  if (youtube.progressTimer) return;
+  youtube.progressTimer = setInterval(() => {
+    if (!youtube.player) return;
+    const dur = youtube.player.getDuration?.();
+    const cur = youtube.player.getCurrentTime?.();
+
+    if (Number.isFinite(cur)) {
+      els.timeCurrent.textContent = formatTime(cur);
+    }
+
+    if (Number.isFinite(dur) && dur > 0) {
+      if (dur !== youtube.lastDuration) {
+        youtube.lastDuration = dur;
+        els.timeTotal.textContent = formatTime(dur);
+      }
+      const pct = cur / dur;
+      if (Number.isFinite(pct)) {
+        els.progress.value = String(Math.round(Math.max(0, Math.min(1, pct)) * 1000));
+      }
+    }
+  }, 500);
+}
+
+function syncPlayPauseButton() {
+  const track = getCurrentTrack();
+  if (!track) {
+    els.btnPlayPause.textContent = '播放';
+    return;
+  }
+
+  if (track.source === 'youtube') {
+    const YT = window.YT;
+    if (!YT || !youtube.player) {
+      els.btnPlayPause.textContent = '播放';
+      return;
+    }
+    const st = youtube.player.getPlayerState?.();
+    const isPlaying = st === YT.PlayerState.PLAYING;
+    els.btnPlayPause.textContent = isPlaying ? '暂停' : '播放';
+    return;
+  }
+
+  els.btnPlayPause.textContent = audio.paused ? '播放' : '暂停';
+}
+
+function setVolume(v01) {
+  const v = Math.max(0, Math.min(1, v01));
+  audio.volume = v;
+  els.volume.value = String(v);
+  els.volumeValue.textContent = `${Math.round(v * 100)}%`;
+
+  const track = getCurrentTrack();
+  if (track?.source === 'youtube' && youtube.player?.setVolume) {
+    youtube.player.setVolume(Math.round(v * 100));
+  }
+}
+
+async function ensureYouTubePlayerReady() {
+  if (youtubeInitPromise) return youtubeInitPromise;
+
+  youtubeInitPromise = new Promise((resolve) => {
+    const initPlayer = () => {
+      if (!window.YT || !window.YT.Player) return;
+
+      youtube.player = new window.YT.Player('youtube-player', {
+        width: '1',
+        height: '1',
+        videoId: '',
+        playerVars: {
+          autoplay: 0,
+          controls: 0,
+          disablekb: 1,
+          modestbranding: 1,
+          rel: 0
+        },
+        events: {
+          onReady: () => resolve(),
+          onStateChange: (event) => {
+            const YT = window.YT;
+            if (!YT) return;
+            if (event.data === YT.PlayerState.PLAYING) {
+              startYouTubeProgress();
+            }
+            if (event.data === YT.PlayerState.PAUSED || event.data === YT.PlayerState.ENDED) {
+              stopYouTubeProgress();
+            }
+            syncPlayPauseButton();
+            if (event.data === YT.PlayerState.ENDED) {
+              nextTrack();
+            }
+          }
+        }
+      });
+    };
+
+    if (window.YT && window.YT.Player) {
+      initPlayer();
+      return;
+    }
+
+    window.onYouTubeIframeAPIReady = () => {
+      initPlayer();
+    };
+
+    const exists = document.querySelector('script[data-yt-iframe-api]');
+    if (!exists) {
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      tag.async = true;
+      tag.setAttribute('data-yt-iframe-api', '1');
+      document.head.appendChild(tag);
+    }
+  });
+
+  return youtubeInitPromise;
+}
+
+async function playYouTubeTrack(track) {
+  await ensureYouTubePlayerReady();
+  if (!youtube.player) return;
+
+  audio.pause();
+  stopYouTubeProgress();
+  youtube.lastDuration = 0;
+  els.timeCurrent.textContent = '0:00';
+  els.timeTotal.textContent = '0:00';
+  els.progress.value = '0';
+
+  const videoId = track.path;
+  youtube.player.loadVideoById(videoId, 0);
+  youtube.player.playVideo();
+}
+
+async function playLocalTrack(track) {
+  const src = await window.electronAPI.filePathToUrl(track.path);
+  audio.src = src;
+
+  const [coverDataUrl, lyricsLines] = await Promise.all([
+    window.electronAPI.getTrackCover(track.path),
+    window.electronAPI.getTrackLyrics(track.path)
+  ]);
+  if (coverDataUrl) els.cover.src = coverDataUrl;
+  currentLyrics = Array.isArray(lyricsLines) ? lyricsLines : [];
+  renderLyricsAtTime(audio.currentTime);
+
+  await audio.play();
+}
 
 function setModeAll() {
   currentMode = 'all';
@@ -94,8 +271,9 @@ function renderTracks() {
 
 function applyFilter() {
   const q = (els.searchInput.value || '').trim().toLowerCase();
-  const baseTracks = currentMode === 'playlist'
-    ? activePlaylistTracks.map((id) => trackById.get(id)).filter(Boolean)
+  const playlistTracks = activePlaylistTracks.map((id) => trackById.get(id)).filter(Boolean);
+  const baseTracks = currentMode === 'playlist' && playlistTracks.length
+    ? playlistTracks
     : allTracks;
 
   if (!q) {
@@ -123,7 +301,7 @@ function setOverlayProgress({ done, total, currentPath, ok }) {
 }
 
 function updatePlayPauseButton() {
-  els.btnPlayPause.textContent = audio.paused ? '播放' : '暂停';
+  syncPlayPauseButton();
 }
 
 function getIndexInFiltered(trackId) {
@@ -135,6 +313,7 @@ async function playTrack(trackId) {
   if (!track) return;
 
   currentTrackId = trackId;
+  currentTrackSource = track.source || 'local';
   renderTracks();
 
   els.nowPlayingTitle.textContent = track.title;
@@ -145,19 +324,15 @@ async function playTrack(trackId) {
   currentLyrics = [];
   currentLyricIndex = -1;
 
+  stopYouTubeProgress();
   updatePlayPauseButton();
 
-  audio.src = await window.electronAPI.filePathToUrl(track.path);
+  if (track.source === 'youtube') {
+    await playYouTubeTrack(track);
+  } else {
+    await playLocalTrack(track);
+  }
 
-  const [coverDataUrl, lyricsLines] = await Promise.all([
-    window.electronAPI.getTrackCover(track.path),
-    window.electronAPI.getTrackLyrics(track.path)
-  ]);
-  if (coverDataUrl) els.cover.src = coverDataUrl;
-  currentLyrics = Array.isArray(lyricsLines) ? lyricsLines : [];
-  renderLyricsAtTime(audio.currentTime);
-
-  await audio.play();
   updatePlayPauseButton();
 
   refreshPlaylistButtons();
@@ -169,11 +344,19 @@ async function togglePlayPause() {
     return;
   }
 
-  if (audio.paused) {
-    await audio.play();
-  } else {
-    audio.pause();
+  const track = getCurrentTrack();
+  if (track?.source === 'youtube') {
+    await ensureYouTubePlayerReady();
+    if (!youtube.player || !window.YT) return;
+    const state = youtube.player.getPlayerState?.();
+    if (state === window.YT.PlayerState.PLAYING) youtube.player.pauseVideo();
+    else youtube.player.playVideo();
+    updatePlayPauseButton();
+    return;
   }
+
+  if (audio.paused) await audio.play();
+  else audio.pause();
   updatePlayPauseButton();
 }
 
@@ -223,6 +406,14 @@ function wirePlayer() {
 
   els.progress.addEventListener('input', () => {
     const pct = Number(els.progress.value) / 1000;
+    const track = getCurrentTrack();
+    if (track?.source === 'youtube') {
+      const dur = youtube.player?.getDuration?.();
+      if (!Number.isFinite(dur) || dur <= 0) return;
+      youtube.player.seekTo(pct * dur, true);
+      return;
+    }
+
     const dur = audio.duration;
     if (!Number.isFinite(dur) || dur <= 0) return;
     audio.currentTime = pct * dur;
@@ -230,8 +421,7 @@ function wirePlayer() {
 
   els.volume.addEventListener('input', () => {
     const v = Number(els.volume.value);
-    audio.volume = v;
-    els.volumeValue.textContent = `${Math.round(v * 100)}%`;
+    setVolume(v);
   });
 
   document.addEventListener('keydown', (e) => {
@@ -256,16 +446,12 @@ function wirePlayer() {
     }
     if (e.key === 'ArrowUp') {
       e.preventDefault();
-      audio.volume = Math.min(1, audio.volume + 0.05);
-      els.volume.value = String(audio.volume);
-      els.volumeValue.textContent = `${Math.round(audio.volume * 100)}%`;
+      setVolume(Math.min(1, audio.volume + 0.05));
       return;
     }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      audio.volume = Math.max(0, audio.volume - 0.05);
-      els.volume.value = String(audio.volume);
-      els.volumeValue.textContent = `${Math.round(audio.volume * 100)}%`;
+      setVolume(Math.max(0, audio.volume - 0.05));
       return;
     }
   });
@@ -401,7 +587,7 @@ async function scanAndRefresh(folderPath) {
     await window.electronAPI.scanLibrary(folderPath);
     await loadLibrary();
     await loadPlaylists();
-    setModePlaylist();
+    setModeAll();
   } catch (e) {
     alert(e?.message || String(e));
   } finally {
@@ -419,6 +605,38 @@ function wireScanProgress() {
   window.electronAPI.onScanProgress((p) => {
     setOverlayProgress(p);
   });
+}
+
+function renderYouTubeStatus(status) {
+  const connected = !!status?.connected;
+  if (els.youtubeStatusText) {
+    els.youtubeStatusText.textContent = connected ? '已连接' : '未连接';
+  }
+
+  const lastSyncAt = status?.lastSyncAt;
+  if (els.youtubeLastSync) {
+    if (lastSyncAt) {
+      try {
+        const d = new Date(lastSyncAt);
+        els.youtubeLastSync.textContent = `最近同步：${d.toLocaleString('zh-CN')}`;
+      } catch {
+        els.youtubeLastSync.textContent = `最近同步：${lastSyncAt}`;
+      }
+    } else {
+      els.youtubeLastSync.textContent = '尚未同步';
+    }
+  }
+
+  if (els.youtubeClientId) els.youtubeClientId.disabled = connected;
+  if (els.youtubeClientSecret) els.youtubeClientSecret.disabled = connected;
+  if (els.btnYouTubeConnect) els.btnYouTubeConnect.disabled = connected;
+  if (els.btnYouTubeSync) els.btnYouTubeSync.disabled = !connected;
+}
+
+async function loadYouTubeStatus() {
+  const status = await window.electronAPI.youtubeStatus();
+  renderYouTubeStatus(status);
+  return status;
 }
 
 function wireUI() {
@@ -462,6 +680,52 @@ function wireUI() {
     if (!currentTrackId) return;
     void removeFromActivePlaylist(currentTrackId);
   });
+
+  els.btnYouTubeConnect?.addEventListener('click', () => {
+    void (async () => {
+      const clientId = (els.youtubeClientId?.value ?? '').trim();
+      const clientSecret = (els.youtubeClientSecret?.value ?? '').trim();
+      if (!clientId || !clientSecret) {
+        alert('请先填写 YouTube Client ID / Client Secret');
+        return;
+      }
+
+      try {
+        els.btnYouTubeConnect.disabled = true;
+        await window.electronAPI.youtubeConnect({ clientId, clientSecret });
+        await loadYouTubeStatus();
+        alert('YouTube 连接成功');
+      } catch (e) {
+        alert(e?.message || String(e));
+      } finally {
+        els.btnYouTubeConnect.disabled = false;
+        const status = await window.electronAPI.youtubeStatus();
+        renderYouTubeStatus(status);
+      }
+    })();
+  });
+
+  els.btnYouTubeSync?.addEventListener('click', () => {
+    void (async () => {
+      try {
+        els.btnYouTubeSync.disabled = true;
+        const res = await window.electronAPI.youtubeSync();
+        await loadLibrary();
+        await loadPlaylists();
+
+        if (currentMode === 'playlist') setModePlaylist();
+        else setModeAll();
+        applyFilter();
+
+        await loadYouTubeStatus();
+        alert(`同步完成：收藏 ${res?.likedCount ?? 0} 首，歌单 ${res?.playlistsCount ?? 0} 个`);
+      } catch (e) {
+        alert(e?.message || String(e));
+      } finally {
+        els.btnYouTubeSync.disabled = false;
+      }
+    })();
+  });
 }
 
 (async function init() {
@@ -472,9 +736,11 @@ function wireUI() {
   wireScanProgress();
   wireUI();
 
+  await loadYouTubeStatus();
+
   await loadLibrary();
   await loadPlaylists();
-  setModePlaylist();
+  setModeAll();
   applyFilter();
 })();
 

@@ -18,6 +18,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   removeTrackFromPlaylist: (filePath, playlistId) =>
     ipcRenderer.invoke('music:remove-track-from-playlist', filePath, playlistId),
 
+  youtubeStatus: () => ipcRenderer.invoke('music:youtube-status'),
+  youtubeConnect: (creds) => ipcRenderer.invoke('music:youtube-connect', creds),
+  youtubeSync: () => ipcRenderer.invoke('music:youtube-sync'),
+
   onScanProgress: (callback) => {
     ipcRenderer.on('music:scan-progress', (_event, data) => callback(data));
   }

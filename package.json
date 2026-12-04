@@ -5,16 +5,45 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dev": "electron ."
+    "dev": "electron .",
+    "build": "electron-builder --win --publish never"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
     "electron-store": "^12.0.0",
-    "music-metadata": "^13.0.5"
+    "googleapis": "^144.0.0",
+    "music-metadata": "^13.0.5",
+    "express": "^4.19.2"
   },
   "devDependencies": {
-    "electron": "^45.6.1"
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.wrt666666.electron-music",
+    "productName": "ElectronMusic",
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "package.json",
+      "package-lock.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "${productName}-${version}-setup.exe"
+    }
   }
 }
