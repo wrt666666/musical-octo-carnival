@@ -28,6 +28,7 @@ const store = new Store({
 
 const AUDIO_EXTENSIONS = new Set([
   '.mp3',
+  '.mp4',
   '.flac',
   '.wav',
   '.aiff',
